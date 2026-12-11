@@ -235,7 +235,7 @@ input,select,textarea{font:inherit;font-size:16px;min-height:44px;padding:8px 12
     <div class="sum" id="sum"><div><b>–</b><span>후보</span></div><div><b>–</b><span>가장 싼 월 부담</span></div><div><b>–</b><span>♥ 가장 많이</span></div></div>
     <details class="ai" id="ai" open><summary>AI 추천 순위 <small>투룸+ · 싸고 · 주차 여유</small></summary><ol id="aiL"></ol><p class="ainote">주차는 세대당 주차 대수 기준 · 순위는 Claude가 매긴 거라 참고만 해 주세요</p></details>
     <div class="tool">
-      <label>정렬<select id="sortSel"><option value="new">최근 등록순</option><option value="pick">♥ 많은 순</option><option value="cost">월 부담 낮은 순</option><option value="dep">보증금 낮은 순</option><option value="area">넓은 순</option></select></label>
+      <label>정렬<select id="sortSel"><option value="new">최근 등록순</option><option value="pick">♥ 많은 순</option><option value="cost">월 부담 낮은 순</option><option value="dep">보증금 낮은 순</option><option value="area">넓은 순</option><option value="drv">하이테크센터 가까운 순</option></select></label>
       <div class="sw" id="viewSw" role="group" aria-label="보기 방식"><button type="button" data-v="card" aria-pressed="true">카드</button><button type="button" data-v="table" aria-pressed="false">표</button></div>
     </div>
     <div class="chips" id="fchips" role="group" aria-label="조건 필터">
@@ -426,13 +426,15 @@ function building(x){
   const DIR={'북향':0,'북동향':45,'동향':90,'남동향':135,'남향':180,'남서향':225,'서향':270,'북서향':315},d=DIR[x.dir];
   const comp=d==null?'':`<g transform="translate(54 16)"><circle r="8.5" fill="var(--card)" stroke="var(--line)"/><text y="-10.5" text-anchor="middle" font-size="7" fill="var(--mute)">N</text><path d="M0 -6 L2.5 2 L0 .5 L-2.5 2Z" fill="#e5484d" transform="rotate(${d})"/></g>`;
   return `<svg viewBox="0 0 64 80" aria-hidden="true"><rect x="5" y="${top-3}" width="40" height="3" fill="var(--green)"/>${r}<rect x="3" y="${top+h}" width="44" height="2.5" fill="var(--mute)"/>${comp}<text x="25" y="${top+h+12}" text-anchor="middle" font-size="9" fill="var(--mute)">${f?esc(f)+'층':''}${f&&x.floors?' / '+esc(x.floors):''}</text></svg>`}
-function sorted(){const k={new:x=>-dk(x),pick:x=>-pickers(x.id).length,cost:x=>cost(x),dep:x=>num(x.deposit)??1e9,area:x=>-(num(x.excl)??num(x.area)??0)}[sort];return vis().sort((p,q)=>gone(p)-gone(q)||k(p)-k(q)||cost(p)-cost(q))}
+const drvMin=x=>{const m=String(x.drive||'').match(/(?:(\d+)시간\s*)?(\d+)분/);return m?(+(m[1]||0))*60+ +m[2]:null};
+function sorted(){const k={new:x=>-dk(x),pick:x=>-pickers(x.id).length,cost:x=>cost(x),dep:x=>num(x.deposit)??1e9,drv:x=>drvMin(x)??1e9,area:x=>-(num(x.excl)??num(x.area)??0)}[sort];return vis().sort((p,q)=>gone(p)-gone(q)||k(p)-k(q)||cost(p)-cost(q))}
 function chips(x){const o=[],c=(k,t)=>o.push(`<span class="${k}">${esc(t)}</span>`),r=num(x.rooms);
   if(x.rooms)r!=null?c(r>=2?'ok':'no',`방 ${r}개`):c('',`방 ${x.rooms}`);
   if(x.park)c({'가능':'ok','불가':'no'}[x.park]||'',x.park==='가능'&&x.parkRatio?`주차 가능 ${x.parkRatio}대/세대`:`주차 ${x.park}`);
   if(x.elev)c({'있음':'ok','없음':'no'}[x.elev]||'',`엘베 ${x.elev}${evg(x)}`);
   if((num(x.deposit)??0)>2000)c('no','보증금 2000 초과');
   if(x.station)c('nt',x.station);
+  if(x.drive)c('nt','🚗 하이테크센터 '+x.drive);
   return o.length?`<div class="st">${o.join('')}</div>`:''}
 const costTxt=x=>feeK(x)?esc(cost(x))+'만원':esc(num(x.rent)??'?')+'만원 + 관리비';
 const costBox=x=>`<div class="cost ${band(x)}"><span>월 부담${feeK(x)?'':' · 관리비 미확인'}</span><b>${costTxt(x)}</b></div>`;
@@ -460,7 +462,7 @@ function detail(id,keep){const x=L.find(l=>l.id===id);if(!x)return dclose();
   const ps=pickers(x.id),mine=!!P[me]?.ids?.[x.id],ex=num(x.excl),ar=num(x.area),ns=hasLoc(x)?nearest(x):null;
   const KC=/아파트/.test(x.kind||'')?'k-apt':/오피스텔/.test(x.kind||'')?'k-off':'k-vil';
   const sp=[ex!=null&&['전용',`${esc(ex)}평 · ${(ex*3.3058).toFixed(0)}㎡`],ar!=null&&['공급',`${esc(ar)}평`],x.rooms&&['방',`${esc(x.rooms)}개`],x.floor&&['층',`${esc(flr(x))}${x.floors?' / '+esc(x.floors)+'층':''}`],x.dir&&['방향',esc(x.dir)],
-    x.park&&['주차',esc(x.park)+(x.parkRatio?` · ${esc(x.parkRatio)}대/세대`:'')],x.elev&&['엘리베이터',esc(x.elev)+evg(x)],x.station&&['역',esc(x.station)],ns&&['가까운 역 (직선)',`${esc(ns.n)} · ${dist(ns.d)}`],x.checked&&['확인일',esc(x.checked)]]
+    x.park&&['주차',esc(x.park)+(x.parkRatio?` · ${esc(x.parkRatio)}대/세대`:'')],x.elev&&['엘리베이터',esc(x.elev)+evg(x)],x.station&&['역',esc(x.station)],x.drive&&['사상하이테크센터까지 차로',esc(x.drive)+' <small style="color:#8a8a8a">(네이버 지도 실시간 추천 경로, 조회 시점 기준)</small>'],ns&&['가까운 역 (직선)',`${esc(ns.n)} · ${dist(ns.d)}`],x.checked&&['확인일',esc(x.checked)]]
     .filter(Boolean).map(([k,v])=>`<div><span>${k}</span>${v}</div>`).join('');
   const links=[url(x.link)&&`<a class="btn" href="${esc(url(x.link))}" rel="noopener">매물 보기 ↗</a>`,url(x.photo)&&`<a class="btn" href="${esc(url(x.photo))}" rel="noopener">사진·구조 ↗</a>`].filter(Boolean).join('');
   $('#det').innerHTML=`<button type="button" class="x" data-k="x" aria-label="닫기">×</button>
@@ -483,7 +485,7 @@ let opener=null;
 const dclose=()=>{const was=$('#dov').classList.contains('on');$('#dov').classList.remove('on');detail.id=null;if(was)opener?.focus?.({preventScroll:true})};
 const walk=x=>{const m=String(x.station||'').match(/(\d+)\s*분/);return m?+m[1]:hasLoc(x)?nearest(x).d*15:null};
 const TC=[['name','매물',x=>x.name||''],['dep','보증금/월세',x=>num(x.deposit)],['cost','월 부담',cost],['excl','전용',x=>num(x.excl)??num(x.area)],['rooms','방',x=>num(x.rooms)],['floor','층',x=>num(x.floor)],
-  ['park','주차',x=>({'가능':0,'모름':1,'불가':2})[x.park]??null],['elev','엘베',x=>({'있음':0,'모름':1,'없음':2})[x.elev]??null],['stn','역',walk],['zp','집품',zpS],['chk','확인일',x=>dk(x)||null],['pick','♥',x=>pickers(x.id).length]];
+  ['park','주차',x=>({'가능':0,'모름':1,'불가':2})[x.park]??null],['elev','엘베',x=>({'있음':0,'모름':1,'없음':2})[x.elev]??null],['stn','역',walk],['drv','🚗',drvMin],['zp','집품',zpS],['chk','확인일',x=>dk(x)||null],['pick','♥',x=>pickers(x.id).length]];
 function tsorted(){const a=sorted();if(!tk)return a;const gg=(p,q)=>gone(p)-gone(q);const g=TC.find(c=>c[0]===tk)[2],e=v=>v==null||v==='';
   return a.sort((p,q)=>{if(gg(p,q))return gg(p,q);const u=g(p),v=g(q);if(e(u))return e(v)?0:1;if(e(v))return -1;return(typeof u==='string'?u.localeCompare(v,'ko'):u-v)*td})}
 const yn=(v,g,b)=>v?`<span class="${v===g?'c-ok':v===b?'c-x':'c-no'}">${esc(v)}</span>`:'<span class="c-no">–</span>';
@@ -498,6 +500,7 @@ function row(x){const ps=pickers(x.id).length,mine=!!P[me]?.ids?.[x.id],ex=num(x
   <td>${yn(x.park,'가능','불가')}${x.park==='가능'&&x.parkRatio?`<span class="s"> ${esc(x.parkRatio)}</span>`:''}</td>
   <td>${yn(x.elev,'있음','없음')}${evg(x)?'<span class="s"> 추측</span>':''}</td>
   <td>${x.station?esc(x.station):ns?`<span class="c-no">${esc(ns.n)} 직선 ${dist(ns.d)}</span>`:'–'}</td>
+  <td>${x.drive?esc(x.drive):'–'}</td>
   <td class="r">${zpS(x)!=null?`★ ${esc(x.zp)}`:'–'}</td>
   <td>${x.checked?esc(sd(x)):'–'}${isToday(x)?' <span class="badge today">오늘!</span>':''}${isNew(x)?' <span class="badge new">N</span>':''}</td>
   <td><button type="button" class="pick" data-a="pick" aria-pressed="${mine}" aria-label="마음에 들어요">♥ ${ps}</button> <button type="button" class="pick" data-a="more">자세히</button></td></tr>`}
@@ -522,7 +525,7 @@ const AI=[
  ['d-jiwon','2015년 거의 새집·풀옵션·반려동물 가능 · 주차 0.87 · 월세는 조금 높음']];
 function aiBox(){const el=$('#aiL');if(!el)return;let n=0;
   el.innerHTML=AI.map(([id,why])=>{const x=L.find(l=>l.id===id);if(!x||gone(x))return'';n++;
-    return `<li><button type="button" data-id="${esc(id)}"><span class="rk">${n}</span><span class="nm">${esc(x.name||'')}</span><span class="pz">${esc(x.deposit)}/${esc(x.rent)}${x.fee?'+'+esc(x.fee):''}</span><span class="why">${esc(why)}</span></button></li>`}).join('');
+    return `<li><button type="button" data-id="${esc(id)}"><span class="rk">${n}</span><span class="nm">${esc(x.name||'')}</span><span class="pz">${esc(x.deposit)}/${esc(x.rent)}${x.fee?'+'+esc(x.fee):''}</span><span class="why">${esc(why)}${x.drive?' · 🚗 하이테크센터 '+esc(x.drive):''}</span></button></li>`}).join('');
   $('#ai').hidden=!n}
 $('#aiL').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b)detail(b.dataset.id)});
 function render(){aiBox();
