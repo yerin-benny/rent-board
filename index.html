@@ -51,6 +51,19 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .pickbar.on{display:flex}.pickbar button{min-height:34px;font-size:13px;border-radius:999px}
 .sheet{display:none}
 .side{display:flex;flex-direction:column;gap:14px}
+.ai{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.ai summary{cursor:pointer;font-weight:700;font-size:15px;list-style:none;display:flex;align-items:baseline;gap:8px}
+.ai summary::-webkit-details-marker{display:none}.ai summary::before{content:'✨'}
+.ai summary small{font-weight:400;color:#6a6a6a;font-size:12px}
+.ai ol{margin:10px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.ai li button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:2px 10px;align-items:center;width:100%;padding:8px 10px;border-radius:12px;background:#f7f7f7}
+.ai li button:hover,.ai li button:focus-visible{background:#efefef;outline:2px solid transparent}
+.ai .rk{grid-row:span 2;width:26px;height:26px;border-radius:999px;background:#222;color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px}
+.ai li:nth-child(-n+2) .rk{background:#ff385c}
+.ai .nm{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ai .pz{font-weight:600;font-size:13px;white-space:nowrap}
+.ai .why{grid-column:2/4;font-size:12px;color:#6a6a6a}
+.ai .ainote{margin:8px 0 0;font-size:11px;color:#8a8a8a}
 .lst{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:22px 18px}
 .sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .sum div{background:var(--soft);border-radius:14px;padding:10px 14px}
@@ -220,6 +233,7 @@ input,select,textarea{font:inherit;font-size:16px;min-height:44px;padding:8px 12
   </div>
   <div class="side">
     <div class="sum" id="sum"><div><b>–</b><span>후보</span></div><div><b>–</b><span>가장 싼 월 부담</span></div><div><b>–</b><span>♥ 가장 많이</span></div></div>
+    <details class="ai" id="ai" open><summary>AI 추천 순위 <small>투룸+ · 싸고 · 주차 여유</small></summary><ol id="aiL"></ol><p class="ainote">주차는 세대당 주차 대수 기준 · 순위는 Claude가 매긴 거라 참고만 해 주세요</p></details>
     <div class="tool">
       <label>정렬<select id="sortSel"><option value="new">최근 등록순</option><option value="pick">♥ 많은 순</option><option value="cost">월 부담 낮은 순</option><option value="dep">보증금 낮은 순</option><option value="area">넓은 순</option></select></label>
       <div class="sw" id="viewSw" role="group" aria-label="보기 방식"><button type="button" data-v="card" aria-pressed="true">카드</button><button type="button" data-v="table" aria-pressed="false">표</button></div>
@@ -499,7 +513,19 @@ function sheet(){const e=$('#sheet'),x=sel&&vis().find(l=>l.id===sel);e.classLis
   ${costBox(x)}${chips(x)}<button type="button" class="add go" data-s="go">자세히 보기</button>`}
 async function names(){if(!user?.profiles)return;const ids=[...new Set([...$$('[data-uid]')].map(e=>e.dataset.uid).filter(Boolean))];if(!ids.length)return;
   let ps={};try{ps=await user.profiles(ids)||{}}catch(e){}for(const e of $$('[data-uid]'))e.textContent=e.dataset.uid===me?'나':(ps[e.dataset.uid]?.name||'누군가')}
-function render(){
+const AI=[
+ ['n-hyungil-b','방3 넓음(72.7㎡) · 주차 세대당 1.0 · 감전역 6분 — 세 조건이 제일 고름'],
+ ['n-jayu-103','방3 남향 올수리 · 주차 0.98 · 모덕역 11분 · 별점 3.5'],
+ ['n-saman-106','방3 넓음 · 주차 1.8로 가장 넉넉 · 역은 멀어요(대티역 22분) · 매매 동시라 빨리 나갈 수 있음'],
+ ['n-umgung-12','방3 로얄층 올수리 · 주차 1.0 · 지하철은 2027년 엄궁역 예정'],
+ ['n-samjung-na','가장 싼 편(1000/30) · 주차 0.81 · 지하철 없음'],
+ ['d-jiwon','2015년 거의 새집·풀옵션·반려동물 가능 · 주차 0.87 · 월세는 조금 높음']];
+function aiBox(){const el=$('#aiL');if(!el)return;let n=0;
+  el.innerHTML=AI.map(([id,why])=>{const x=L.find(l=>l.id===id);if(!x||gone(x))return'';n++;
+    return `<li><button type="button" data-id="${esc(id)}"><span class="rk">${n}</span><span class="nm">${esc(x.name||'')}</span><span class="pz">${esc(x.deposit)}/${esc(x.rent)}${x.fee?'+'+esc(x.fee):''}</span><span class="why">${esc(why)}</span></button></li>`}).join('');
+  $('#ai').hidden=!n}
+$('#aiL').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b)detail(b.dataset.id)});
+function render(){aiBox();
   const s=$('#sum').children,v=vis();
   const LA=L.filter(x=>!gone(x));
   if(LA.length){const c=LA.slice().sort((a,b)=>cost(a)-cost(b))[0],t=LA.slice().sort((a,b)=>pickers(b.id).length-pickers(a.id).length)[0],tn=pickers(t.id).length;
