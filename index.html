@@ -294,9 +294,6 @@ window.claude={use:async n=>{
  if(!key)return null;
  const F=await fb();
  if(n==='user'){
-  let nm=localStorage.getItem('rb_name');
-  if(!nm){nm=(prompt('보드에서 쓸 이름을 적어 주세요 (예: 예린)')||'').trim().slice(0,20);if(nm)localStorage.setItem('rb_name',nm)}
-  if(nm)F.f.setDoc(ref(F,'people/'+uid),{name:nm}).catch(()=>{});
   return{id:async()=>uid,profiles:async ids=>{const o={};await Promise.all(ids.map(async i=>{try{const d=await F.f.getDoc(ref(F,'people/'+i));if(d.exists())o[i]={name:d.data().name}}catch(e){}}));return o}};
  }
  return{
