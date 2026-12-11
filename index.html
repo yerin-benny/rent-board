@@ -93,6 +93,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .card.gone .cover{filter:grayscale(1);opacity:.6}.card.gone .body{opacity:.55}.grp.out{color:var(--mute)}
 tr.gone td{opacity:.5}
 .det .cover:has(.tag.out){filter:grayscale(1)}.tag.new{background:var(--lit);color:#222}
+.tag.today,.badge.today{background:#ff2d55;color:#fff}
 .heart{position:absolute;right:8px;top:8px;width:44px;height:44px;padding:0;justify-content:center;border:0;background:rgba(0,0,0,.28);color:#fff;border-radius:999px;font-size:20px;backdrop-filter:blur(4px);gap:0;flex-direction:column;line-height:1}
 .heart span{font-size:10px;font-weight:700}
 .heart[aria-pressed=true]{background:var(--card);color:var(--heart)}
@@ -327,6 +328,8 @@ const sd=x=>String(x.checked||'').replace(/^\d{4}\D*/,'');
 const zpS=x=>num(x.zp);
 const star=x=>zpS(x)!=null?`<span class="star" title="집품 거주자 별점">★ ${esc(x.zp)}${x.zpN?`<small> (${esc(x.zpN)})</small>`:''}</span>`:'';
 const pics=x=>String(x.pics||'').split('|').filter(p=>/^photos\/[A-Za-z0-9_-]+\.jpg$/.test(p));
+const todayS=()=>{const d=new Date();return d.getFullYear()+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getDate()).padStart(2,'0')};
+const isToday=x=>x.newAt&&x.newAt===todayS();
 const gone=x=>x.gone==='1';
 const flr=x=>x.floor?(num(x.floor)!=null?x.floor+'층':x.floor):'';
 const evg=x=>x.elev&&x.elev!=='모름'&&/엘리베이터[^\n]*\[추측\]/.test(x.info||'')?' (추측)':'';
@@ -426,7 +429,7 @@ function card(x){
   const meta=[x.kind,(ex??ar)!=null&&`${ex!=null?'전용 ':''}${ex??ar}평`,x.floor&&`${flr(x)}${x.floors?' / '+x.floors+'층':''}`,x.dir].filter(Boolean).join(' · ');
   const mc=feeK(x)?`월 ${esc(cost(x))}만`:`월세 ${esc(num(x.rent)??'?')}만 + 관리비`;
   return `<article class="card${x.id===sel?' sel':''}${gone(x)?' gone':''}" data-id="${esc(x.id)}" tabindex="0">
-  <div class="cover ${KC}${pics(x).length?' ph':''}">${pics(x).length?`<img src="${esc(pics(x)[0])}" alt="" loading="lazy"><span class="pcnt">${x.picsTag?esc(x.picsTag)+' · ':''}사진 ${pics(x).length}</span>`:building(x)}<div class="tags">${gone(x)?`<span class="tag out">집 나감${x.goneAt?' · '+esc(sd({checked:x.goneAt})):''}</span>`:''}${x.src==='예린'?'<span class="tag yr">예린 추천</span>':''}${isNew(x)?'<span class="tag new">NEW</span>':''}</div>
+  <div class="cover ${KC}${pics(x).length?' ph':''}">${pics(x).length?`<img src="${esc(pics(x)[0])}" alt="" loading="lazy"><span class="pcnt">${x.picsTag?esc(x.picsTag)+' · ':''}사진 ${pics(x).length}</span>`:building(x)}<div class="tags">${gone(x)?`<span class="tag out">집 나감${x.goneAt?' · '+esc(sd({checked:x.goneAt})):''}</span>`:''}${x.src==='예린'?'<span class="tag yr">예린 추천</span>':''}${isToday(x)?'<span class="tag today">오늘!</span>':''}${isNew(x)?'<span class="tag new">NEW</span>':''}</div>
     <button type="button" class="heart" data-a="pick" aria-pressed="${mine}" aria-label="마음에 들어요">${mine?'♥':'♡'}<span>${ps.length||''}</span></button></div>
   <div class="body">
     <div class="tl"><div class="nm">${esc(x.name||'이름 없음')}</div>${star(x)||(x.checked?`<span class="dt">확인 ${esc(sd(x))}</span>`:'')}</div>
@@ -447,7 +450,7 @@ function detail(id,keep){const x=L.find(l=>l.id===id);if(!x)return dclose();
     .filter(Boolean).map(([k,v])=>`<div><span>${k}</span>${v}</div>`).join('');
   const links=[url(x.link)&&`<a class="btn" href="${esc(url(x.link))}" rel="noopener">매물 보기 ↗</a>`,url(x.photo)&&`<a class="btn" href="${esc(url(x.photo))}" rel="noopener">사진·구조 ↗</a>`].filter(Boolean).join('');
   $('#det').innerHTML=`<button type="button" class="x" data-k="x" aria-label="닫기">×</button>
-  ${pics(x).length?`<div class="gal" tabindex="0" aria-label="매물 사진 ${pics(x).length}장, 옆으로 넘겨 보기">${pics(x).map((p,i)=>`<img src="${esc(p)}" alt="매물 사진 ${i+1}" loading="lazy">`).join('')}</div><div class="gnav"><button type="button" data-k="prev" aria-label="이전 사진">‹</button><span class="gi">1 / ${pics(x).length}</span><button type="button" data-k="next" aria-label="다음 사진">›</button></div>${x.picsNote?`<p class="pnote">${esc(x.picsNote)}</p>`:''}`:''}<div class="cover ${KC}${pics(x).length?' hide':''}">${building(x)}<div class="tags">${gone(x)?`<span class="tag out">집 나감${x.goneAt?' · '+esc(sd({checked:x.goneAt})):''}</span>`:''}${x.src==='예린'?'<span class="tag yr">예린 추천</span>':''}${isNew(x)?'<span class="tag new">NEW</span>':''}</div></div>
+  ${pics(x).length?`<div class="gal" tabindex="0" aria-label="매물 사진 ${pics(x).length}장, 옆으로 넘겨 보기">${pics(x).map((p,i)=>`<img src="${esc(p)}" alt="매물 사진 ${i+1}" loading="lazy">`).join('')}</div><div class="gnav"><button type="button" data-k="prev" aria-label="이전 사진">‹</button><span class="gi">1 / ${pics(x).length}</span><button type="button" data-k="next" aria-label="다음 사진">›</button></div>${x.picsNote?`<p class="pnote">${esc(x.picsNote)}</p>`:''}`:''}<div class="cover ${KC}${pics(x).length?' hide':''}">${building(x)}<div class="tags">${gone(x)?`<span class="tag out">집 나감${x.goneAt?' · '+esc(sd({checked:x.goneAt})):''}</span>`:''}${x.src==='예린'?'<span class="tag yr">예린 추천</span>':''}${isToday(x)?'<span class="tag today">오늘!</span>':''}${isNew(x)?'<span class="tag new">NEW</span>':''}</div></div>
   <div class="in">
     <div><div class="sub">${esc([x.kind,x.place].filter(Boolean).join(' · '))}</div><h2 id="dT">${esc(x.name||'이름 없음')}</h2></div>
     <div class="pr"><span class="price">${esc(x.deposit||'?')}/${esc(x.rent||'?')}<small>만원</small></span><span class="sub">보증금/월세</span></div>
@@ -482,7 +485,7 @@ function row(x){const ps=pickers(x.id).length,mine=!!P[me]?.ids?.[x.id],ex=num(x
   <td>${yn(x.elev,'있음','없음')}${evg(x)?'<span class="s"> 추측</span>':''}</td>
   <td>${x.station?esc(x.station):ns?`<span class="c-no">${esc(ns.n)} 직선 ${dist(ns.d)}</span>`:'–'}</td>
   <td class="r">${zpS(x)!=null?`★ ${esc(x.zp)}`:'–'}</td>
-  <td>${x.checked?esc(sd(x)):'–'}${isNew(x)?' <span class="badge new">N</span>':''}</td>
+  <td>${x.checked?esc(sd(x)):'–'}${isToday(x)?' <span class="badge today">오늘!</span>':''}${isNew(x)?' <span class="badge new">N</span>':''}</td>
   <td><button type="button" class="pick" data-a="pick" aria-pressed="${mine}" aria-label="마음에 들어요">♥ ${ps}</button> <button type="button" class="pick" data-a="more">자세히</button></td></tr>`}
 function table(){return `<div class="tw"><table><thead><tr>${TC.map(([k,t])=>`<th${tk===k?` aria-sort="${td>0?'ascending':'descending'}"`:''}><button type="button" data-t="${k}">${t}${tk===k?(td>0?' ▲':' ▼'):''}</button></th>`).join('')}</tr></thead><tbody>${tsorted().map(row).join('')}</tbody></table></div>`}
 const grpName=g=>!g?'날짜 없음':(Math.floor(g/100)!==NOW.getFullYear()?Math.floor(g/100)+'년 ':'')+(g%100)+'월 등록';
